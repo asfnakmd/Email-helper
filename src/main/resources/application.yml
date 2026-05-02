@@ -1,27 +1,81 @@
+server:
+  port: 9797
+
 spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.autoconfigure.openai.OpenAiAutoConfiguration
+
   application:
     name: mail-agent
   main:
     banner-mode: off
 
+  datasource:
+    url: jdbc:mysql://localhost:3306/mail_agent?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+    username: root
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQL8Dialect
+
+  flyway:
+    enabled: true
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      repositories:
+        enabled: false   # 只用 JPA，禁用 Redis 仓库扫描日志
+
+management:
+  health:
+    elasticsearch:
+      enabled: false      # ES 未启动时禁用健康检查报错
+
+elasticsearch:
+  host: localhost
+  port: 9200
+  scheme: https
+  username: elastic
+  password: ${ES_PASSWORD}
+
+embedding:
+  url: https://dashscope.aliyuncs.com/compatible-mode/v1
+  key: ${DASHSCOPE_API_KEY}
+  model: text-embedding-v4
+
 logging:
   level:
     root: INFO
+    com.yourorg.mailagent: DEBUG
 
 mail:
   agent:
+    openai:
+      api-key: ${OPENAI_API_KEY}
+      base-url: ${OPENAI_BASE_URL:https://api.deepseek.com}
+      model: ${OPENAI_MODEL:deepseek-chat}
     imap:
-      host: ${MAIL_IMAP_HOST:imap.example.com}
-      port: ${MAIL_IMAP_PORT:993}
-      username: ${MAIL_IMAP_USERNAME:}
-      password: ${MAIL_IMAP_PASSWORD:}
+      host: imap.qq.com
+      port: 993
+      username: ${QQ_EMAIL}
+      password: ${QQ_MAIL_PASSWORD}
       ssl: true
       idle-enabled: true
     smtp:
-      host: ${MAIL_SMTP_HOST:smtp.example.com}
-      port: ${MAIL_SMTP_PORT:587}
-      username: ${MAIL_SMTP_USERNAME:}
-      password: ${MAIL_SMTP_PASSWORD:}
+      host: smtp.qq.com
+      port: 587
+      username: ${QQ_EMAIL}
+      password: ${QQ_MAIL_PASSWORD}
       ssl: false
       starttls: true
-    sandbox: true
+    sandbox: false

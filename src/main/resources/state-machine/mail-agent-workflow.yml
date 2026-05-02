@@ -1,0 +1,66 @@
+# Java Mail Agent 工作流状态机定义（§6.0-§6.9）
+# currentState 是流程状态唯一真源（§3.4），Email.status 仅为查询投影
+
+states:
+  - INGESTED
+  - TRIAGED
+  - DRAFTED
+  - REVIEWED
+  - WAITING_APPROVAL
+  - APPROVED
+  - SENT
+  - ARCHIVED
+  - SUMMARIZED
+  - REJECTED
+  - NEEDS_HUMAN_REVIEW
+  - SEND_FAILED
+
+events:
+  - EMAIL_INGESTED
+  - EMAIL_CLASSIFIED
+  - DRAFT_GENERATED
+  - REVIEW_COMPLETED
+  - REVIEW_FAILED
+  - APPROVAL_REQUESTED
+  - APPROVAL_APPROVED
+  - APPROVAL_REJECTED
+  - APPROVAL_CHANGES_REQUESTED
+  - SEND_REQUESTED
+  - SEND_SUCCEEDED
+  - SEND_FAILED
+  - FORCE_RETRY_REQUESTED
+
+# §6.1 主状态流 + §6.2 条件路由 + §6.3 自纠错 + §6.4 人工审批
+transitions:
+  # Inbox 接入
+  - { source: INGESTED, target: TRIAGED, event: EMAIL_INGESTED }
+
+  # §6.2 分类路由：SPAM→ARCHIVED, NOTIFICATION→SUMMARIZED, REPLY_REQUIRED→DRAFTED
+  - { source: TRIAGED, target: ARCHIVED, event: EMAIL_CLASSIFIED, guard: "category == 'SPAM'" }
+  - { source: TRIAGED, target: SUMMARIZED, event: EMAIL_CLASSIFIED, guard: "category == 'NOTIFICATION'" }
+  - { source: TRIAGED, target: DRAFTED, event: EMAIL_CLASSIFIED, guard: "category == 'REPLY_REQUIRED'" }
+
+  # 草稿生成
+  - { source: DRAFTED, target: REVIEWED, event: DRAFT_GENERATED }
+
+  # §6.3 自纠错：REVIEWED 后根据分数和 loopCount 路由
+  - { source: REVIEWED, target: APPROVED, event: REVIEW_COMPLETED, guard: "score >= 4.2 && !requiresApproval" }
+  - { source: REVIEWED, target: WAITING_APPROVAL, event: REVIEW_COMPLETED, guard: "score >= 4.2 && requiresApproval" }
+  - { source: REVIEWED, target: DRAFTED, event: REVIEW_FAILED, guard: "loopCount < 2" }
+  - { source: REVIEWED, target: NEEDS_HUMAN_REVIEW, event: REVIEW_FAILED, guard: "loopCount >= 2" }
+
+  # §6.7 审批交互
+  - { source: WAITING_APPROVAL, target: APPROVED, event: APPROVAL_APPROVED }
+  - { source: WAITING_APPROVAL, target: REJECTED, event: APPROVAL_REJECTED }
+  - { source: WAITING_APPROVAL, target: DRAFTED, event: APPROVAL_CHANGES_REQUESTED }
+
+  # 发送
+  - { source: APPROVED, target: SENT, event: SEND_SUCCEEDED }
+  - { source: APPROVED, target: SEND_FAILED, event: SEND_FAILED }
+
+  # §6.6 发送失败重试
+  - { source: SEND_FAILED, target: APPROVED, event: SEND_REQUESTED, guard: "retryCount < 3" }
+  - { source: SEND_FAILED, target: NEEDS_HUMAN_REVIEW, event: SEND_FAILED, guard: "retryCount >= 3" }
+
+  # §6.8 人工复跑
+  - { source: NEEDS_HUMAN_REVIEW, target: DRAFTED, event: FORCE_RETRY_REQUESTED }

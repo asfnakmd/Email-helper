@@ -1,0 +1,13 @@
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration
+
+  ai:
+    openai:
+      api-key: test-dummy-key-for-startup-only
+
+  mail:
+    agent:
+      sandbox: true

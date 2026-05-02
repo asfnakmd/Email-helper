@@ -1,0 +1,18 @@
+package com.yourorg.mailagent.workflow;
+
+/** 工作流事件枚举，§6.0 定义。驱动状态机迁移的唯一触发器。 */
+public enum WorkflowEvent {
+    EMAIL_INGESTED,
+    EMAIL_CLASSIFIED,
+    DRAFT_GENERATED,
+    REVIEW_COMPLETED,
+    REVIEW_FAILED,
+    APPROVAL_REQUESTED,
+    APPROVAL_APPROVED,
+    APPROVAL_REJECTED,
+    APPROVAL_CHANGES_REQUESTED,
+    SEND_REQUESTED,
+    SEND_SUCCEEDED,
+    SEND_FAILED,
+    FORCE_RETRY_REQUESTED
+}
