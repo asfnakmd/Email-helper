@@ -1,9 +1,6 @@
 package com.yourorg.mailagent.api;
 
-import com.yourorg.mailagent.common.model.Email;
-import com.yourorg.mailagent.common.model.EmailRepository;
-import com.yourorg.mailagent.common.model.WorkflowInstance;
-import com.yourorg.mailagent.common.model.WorkflowInstanceRepository;
+import com.yourorg.mailagent.common.model.*;
 import com.yourorg.mailagent.inbox.MailFetchService;
 import com.yourorg.mailagent.workflow.MailAgentWorkflow;
 import org.springframework.http.ResponseEntity;
@@ -11,6 +8,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /** Mail Agent REST API 入口。 */
 @RestController
@@ -21,14 +19,17 @@ public class MailAgentController {
     private final MailAgentWorkflow workflow;
     private final EmailRepository emailRepository;
     private final WorkflowInstanceRepository wfRepository;
+    private final DraftRepository draftRepository;
 
     public MailAgentController(MailFetchService fetchService, MailAgentWorkflow workflow,
                                 EmailRepository emailRepository,
-                                WorkflowInstanceRepository wfRepository) {
+                                WorkflowInstanceRepository wfRepository,
+                                DraftRepository draftRepository) {
         this.fetchService = fetchService;
         this.workflow = workflow;
         this.emailRepository = emailRepository;
         this.wfRepository = wfRepository;
+        this.draftRepository = draftRepository;
     }
 
     /** 手动触发邮件拉取（§7.6：提供全量初始化接口）。 */
@@ -77,7 +78,7 @@ public class MailAgentController {
         return ResponseEntity.ok(list);
     }
 
-    /** 查询邮件详情。 */
+    /** 查询邮件详情（含正文）。 */
     @GetMapping("/emails/{emailId}")
     public ResponseEntity<?> getEmail(@PathVariable Long emailId) {
         return emailRepository.findById(emailId)
@@ -85,10 +86,43 @@ public class MailAgentController {
                         "id", e.getId(),
                         "messageId", e.getMessageId(),
                         "senderEmail", e.getSenderEmail(),
+                        "recipientEmail", e.getRecipientEmail(),
                         "subject", e.getSubject(),
+                        "body", e.getBody() != null ? e.getBody() : "",
                         "status", e.getStatus(),
                         "receivedAt", e.getReceivedAt() != null ? e.getReceivedAt().toString() : null
                 )))
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    /** 列出所有邮件（简要）。 */
+    @GetMapping("/emails")
+    public ResponseEntity<List<Map<String, Object>>> listEmails() {
+        List<Map<String, Object>> list = emailRepository.findAll().stream()
+                .map(e -> Map.<String, Object>of(
+                        "id", e.getId(),
+                        "senderEmail", e.getSenderEmail(),
+                        "subject", e.getSubject(),
+                        "status", e.getStatus(),
+                        "receivedAt", e.getReceivedAt() != null ? e.getReceivedAt().toString() : null
+                ))
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(list);
+    }
+
+    /** 查询某封邮件的草稿列表。 */
+    @GetMapping("/emails/{emailId}/drafts")
+    public ResponseEntity<List<Map<String, Object>>> getDrafts(@PathVariable Long emailId) {
+        List<Map<String, Object>> list = draftRepository.findByEmailIdOrderByCreatedAtDesc(emailId)
+                .stream()
+                .map(d -> Map.<String, Object>of(
+                        "id", d.getId(),
+                        "content", d.getContent() != null ? d.getContent() : "",
+                        "tone", d.getTone() != null ? d.getTone() : "",
+                        "version", d.getVersion(),
+                        "status", d.getStatus() != null ? d.getStatus() : ""
+                ))
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(list);
     }
 }

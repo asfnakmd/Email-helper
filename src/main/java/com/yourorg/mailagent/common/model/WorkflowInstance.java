@@ -30,6 +30,10 @@ public class WorkflowInstance {
     @Column(name = "idempotency_key", length = 255)
     private String idempotencyKey;
 
+    /** 审批修改意见（仅内存传递，不持久化）。 */
+    @Transient
+    private String correctionFeedback;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -70,6 +74,9 @@ public class WorkflowInstance {
 
     public String getIdempotencyKey() { return idempotencyKey; }
     public void setIdempotencyKey(String idempotencyKey) { this.idempotencyKey = idempotencyKey; }
+
+    public String getCorrectionFeedback() { return correctionFeedback; }
+    public void setCorrectionFeedback(String correctionFeedback) { this.correctionFeedback = correctionFeedback; }
 
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }

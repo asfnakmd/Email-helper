@@ -101,6 +101,7 @@ public class MailAgentWorkflow {
             case APPROVAL_CHANGES_REQUESTED -> {
                 wf.setLoopCount(0);
                 wf.setCurrentState(WorkflowState.DRAFTED.name());
+                wf.setCorrectionFeedback(feedback);
                 wfRepo.save(wf);
                 email.setStatus(WorkflowState.DRAFTED.name());
                 emailRepo.save(email);
@@ -137,14 +138,20 @@ public class MailAgentWorkflow {
         return transitionTo(wf, email, target);
     }
 
-    /** BUGFIX 3: 生成草稿后，review 用真实的 Draft */
+    /** 生成草稿（含修改意见回流）。 */
     private WorkflowInstance draft(WorkflowInstance wf, Email email) {
+        // 查找上一版草稿和修改意见
+        List<Draft> drafts = draftRepo.findByEmailIdOrderByCreatedAtDesc(email.getId());
+        Draft previousDraft = drafts.isEmpty() ? null : drafts.get(0);
+        String feedback = wf.getCorrectionFeedback();
+
         Draft draft = draftWorker.generateDraft(email, "REPLY_REQUIRED", 0.9,
-                email.getTenantId(), "default-user", null, null);
+                email.getTenantId(), "default-user", previousDraft, feedback);
         if (draft == null || draft.getId() == null) {
             throw new DomainException("Draft generation failed");
         }
-        log.info("Draft generated: draftId={}", draft.getId());
+        log.info("Draft generated: draftId={} version={} hasFeedback={}",
+                draft.getId(), draft.getVersion(), feedback != null);
         return transitionTo(wf, email, WorkflowState.REVIEWED);
     }
 

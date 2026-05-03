@@ -13,7 +13,7 @@ spring:
 
   datasource:
     url: jdbc:mysql://localhost:3306/mail_agent?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
-    username: root
+    username: ${DB_USERNAME:root}
     password: ${DB_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
@@ -42,16 +42,16 @@ management:
       enabled: false      # ES 未启动时禁用健康检查报错
 
 elasticsearch:
-  host: localhost
-  port: 9200
-  scheme: https
-  username: elastic
+  host: ${ES_HOST:localhost}
+  port: ${ES_PORT:9200}
+  scheme: ${ES_SCHEME:https}
+  username: ${ES_USERNAME:elastic}
   password: ${ES_PASSWORD}
 
 embedding:
-  url: https://dashscope.aliyuncs.com/compatible-mode/v1
+  url: ${DASHSCOPE_URL:https://dashscope.aliyuncs.com/compatible-mode/v1}
   key: ${DASHSCOPE_API_KEY}
-  model: text-embedding-v4
+  model: ${DASHSCOPE_MODEL:text-embedding-v4}
 
 logging:
   level:
@@ -65,15 +65,15 @@ mail:
       base-url: ${OPENAI_BASE_URL:https://api.deepseek.com}
       model: ${OPENAI_MODEL:deepseek-chat}
     imap:
-      host: imap.qq.com
-      port: 993
+      host: ${MAIL_IMAP_HOST:imap.qq.com}
+      port: ${MAIL_IMAP_PORT:993}
       username: ${QQ_EMAIL}
       password: ${QQ_MAIL_PASSWORD}
       ssl: true
       idle-enabled: true
     smtp:
-      host: smtp.qq.com
-      port: 587
+      host: ${MAIL_SMTP_HOST:smtp.qq.com}
+      port: ${MAIL_SMTP_PORT:587}
       username: ${QQ_EMAIL}
       password: ${QQ_MAIL_PASSWORD}
       ssl: false

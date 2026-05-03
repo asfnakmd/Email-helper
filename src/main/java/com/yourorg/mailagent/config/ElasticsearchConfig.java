@@ -15,12 +15,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import javax.net.ssl.SSLContext;
-import javax.net.ssl.TrustManagerFactory;
-import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Paths;
-import java.security.KeyStore;
-import java.security.cert.CertificateFactory;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.X509TrustManager;
+import java.security.SecureRandom;
 import java.security.cert.X509Certificate;
 
 /** Elasticsearch 客户端配置。 */
@@ -48,7 +45,8 @@ public class ElasticsearchConfig {
             builder.setHttpClientConfigCallback(httpClientBuilder ->
                     httpClientBuilder
                             .setDefaultCredentialsProvider(creds)
-                            .setSSLContext(sslContext));
+                            .setSSLContext(sslContext)
+                            .setSSLHostnameVerifier((hostname, session) -> true));
         }
 
         RestClient restClient = builder.build();
@@ -64,11 +62,14 @@ public class ElasticsearchConfig {
     private static SSLContext trustAllCerts() {
         try {
             SSLContext sslContext = SSLContext.getInstance("TLSv1.2");
-            TrustManagerFactory tmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
-            KeyStore ks = KeyStore.getInstance(KeyStore.getDefaultType());
-            ks.load(null, null);
-            tmf.init(ks);
-            sslContext.init(null, tmf.getTrustManagers(), null);
+            TrustManager[] trustAll = new TrustManager[]{
+                new X509TrustManager() {
+                    public void checkClientTrusted(X509Certificate[] chain, String authType) {}
+                    public void checkServerTrusted(X509Certificate[] chain, String authType) {}
+                    public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
+                }
+            };
+            sslContext.init(null, trustAll, new SecureRandom());
             return sslContext;
         } catch (Exception e) {
             throw new RuntimeException("Failed to create SSL context", e);
